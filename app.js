@@ -3,9 +3,52 @@ const put = (id, value) => { byId(id).textContent = value; };
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) { if (["p","h2","h3","strong","span"].includes(tag)) appendKeywords(node, text); else node.textContent = text; }
   return node;
 };
+const keywordCatalog = [
+  ["DSA", "Data structures and algorithms practice on my LeetCode profile.", portfolio.leetcode.url],
+  ["data structures and algorithms", "My LeetCode problem-solving profile.", portfolio.leetcode.url],
+  ["problem solving", "Explore my LeetCode practice.", portfolio.leetcode.url],
+  ["Java", "Java for DSA and problem solving.", "https://dev.java/"],
+  ["Python", "Python for AI and machine learning.", "https://www.python.org/"],
+  ["JavaScript", "Dynamic web logic and interactive interfaces.", "https://developer.mozilla.org/en-US/docs/Web/JavaScript"],
+  ["React", "Building component-based user interfaces.", "https://react.dev/"],
+  ["Figma", "UI/UX design and interface prototyping.", "https://www.figma.com/"],
+  ["HTML5", "Semantic web page structure.", "https://developer.mozilla.org/en-US/docs/Web/HTML"],
+  ["HTML", "Web page structure.", "https://developer.mozilla.org/en-US/docs/Web/HTML"],
+  ["CSS3", "Responsive layouts and visual styling.", "https://developer.mozilla.org/en-US/docs/Web/CSS"],
+  ["CSS", "Web layout and styling.", "https://developer.mozilla.org/en-US/docs/Web/CSS"],
+  ["Vite", "Development and production build tooling.", "https://vite.dev/"],
+  ["Vercel", "Hosting and deployment platform.", "https://vercel.com/"],
+  ["CRUD", "Create, read, update and delete operations.", "https://developer.mozilla.org/en-US/docs/Glossary/CRUD"],
+  ["UI/UX", "User interface and user experience design.", "https://www.figma.com/"],
+  ["machine learning", "Explore machine learning resources.", "https://www.python.org/"],
+  ["AI", "Artificial intelligence resources.", "https://www.python.org/"]
+];
+const keywordMap = new Map(keywordCatalog.map(item => [item[0].toLowerCase(), item]));
+const keywordPattern = new RegExp("\\b(" + keywordCatalog.map(item => item[0].replace(/[^\w ]/g, "\\$&")).sort((a,b) => b.length-a.length).join("|") + ")\\b", "gi");
+function appendKeywords(parent, value) {
+  let position = 0;
+  for (const match of String(value).matchAll(keywordPattern)) {
+    parent.append(document.createTextNode(value.slice(position, match.index)));
+    const info = keywordMap.get(match[0].toLowerCase());
+    const link = document.createElement("a");
+    link.className = "keyword-link";
+    link.textContent = match[0];
+    link.href = info[2];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.dataset.keyword = info[0].toLowerCase();
+    parent.append(link);
+    position = match.index + match[0].length;
+  }
+  parent.append(document.createTextNode(value.slice(position)));
+}
+function renderKeywords(node, value) {
+  node.replaceChildren();
+  appendKeywords(node, value);
+}
 document.title = portfolio.name + " | Portfolio";
 put("brand-name", portfolio.name);
 put("footer-name", portfolio.name);
@@ -16,10 +59,30 @@ reverseFace.className = "panel-face back-face";
 reverseFace.setAttribute("aria-hidden", "true");
 reverseFace.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
 featurePanel.append(reverseFace);
+let lastPanelTouch = 0;
+let touchPreviewUntil = 0;
 featurePanel.addEventListener("pointerenter", event => {
-  if (event.pointerType !== "touch" && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+  if (event.pointerType !== "touch" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     featurePanel.classList.add("is-spinning");
   }
+});
+featurePanel.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch") lastPanelTouch = Date.now();
+});
+featurePanel.addEventListener("click", event => {
+  if (Date.now() - lastPanelTouch > 1000 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (Date.now() < touchPreviewUntil) {
+    touchPreviewUntil = 0;
+    featurePanel.classList.remove("touch-preview");
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  touchPreviewUntil = Date.now() + 4000;
+  featurePanel.classList.add("touch-preview", "is-spinning");
+  setTimeout(() => {
+    if (Date.now() >= touchPreviewUntil) featurePanel.classList.remove("touch-preview");
+  }, 4100);
 });
 featurePanel.addEventListener("animationend", event => {
   if (event.animationName === "card-spin") featurePanel.classList.remove("is-spinning");
@@ -27,10 +90,10 @@ featurePanel.addEventListener("animationend", event => {
 put("hero-label", portfolio.label);
 put("hero-line", portfolio.headline);
 put("hero-accent", portfolio.accent);
-put("about-text", portfolio.about);
+renderKeywords(byId("about-text"), portfolio.about);
 if (portfolio.education) {
   byId("education-card").hidden = false;
-  put("education-text", portfolio.education);
+  renderKeywords(byId("education-text"), portfolio.education);
 }
 if (portfolio.leetcode) {
   byId("leetcode-card").hidden = false;
@@ -38,7 +101,7 @@ if (portfolio.leetcode) {
   byId("leetcode-link").href = portfolio.leetcode.url;
 }
 byId("hero-description").replaceChildren(
-  document.createTextNode(portfolio.description + " "),
+  (() => { const intro = document.createElement("span"); appendKeywords(intro, portfolio.description + " "); return intro; })(),
   element("strong", "", portfolio.emphasis)
 );
 portfolio.story.forEach((item, index) => {
@@ -58,7 +121,7 @@ function showProject(project) {
     const list = element("ul", "project-features");
     project.features.forEach(([title, description]) => {
       const item = element("li");
-      item.append(element("strong", "", title + ": "), document.createTextNode(description));
+      item.append(element("strong", "", title + ": "), (() => { const fragment = document.createDocumentFragment(); appendKeywords(fragment, description); return fragment; })());
       list.append(item);
     });
     content.append(list);
@@ -249,21 +312,46 @@ function animateHorizon(time) {
 function startWave() {
   if (!waveFrame && !reducedMotion.matches) waveFrame = requestAnimationFrame(animateHorizon);
 }
-hero.addEventListener("pointermove", event => {
-  if (event.pointerType === "touch" || reducedMotion.matches) return;
+let touchWaveId = null;
+function updateWavePointer(event, pulse = false) {
+  if (reducedMotion.matches) return;
   const rect = horizon.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width * 1200;
   const y = (event.clientY - rect.top) / rect.height * 400;
   const distance = y - baseline(x);
   if (x >= 0 && x <= 1200 && Math.abs(distance) < 155) {
     wavePointer = { x, pull: Math.max(-40, Math.min(40, distance * .35)) };
-  } else {
-    wavePointer = null;
+    if (pulse) {
+      for (let i = 0; i <= waveSteps; i++) {
+        const dx = i * 1200 / waveSteps - x;
+        waveEnergy[i] = Math.max(waveEnergy[i], Math.exp(-dx * dx / (2 * 105 * 105)));
+      }
+    }
+    startWave();
+  } else if (wavePointer) {
+    releaseWave();
   }
-  startWave();
-});
+}
 function releaseWave() { wavePointer = null; startWave(); }
-hero.addEventListener("pointerleave", releaseWave);
+hero.addEventListener("pointermove", event => {
+  if (event.pointerType === "touch" && event.pointerId !== touchWaveId) return;
+  updateWavePointer(event);
+}, { passive: true });
+hero.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "touch" || event.target.closest("a,button")) return;
+  const rect = horizon.getBoundingClientRect();
+  if (event.clientY < rect.top - 20 || event.clientY > rect.bottom + 20) return;
+  touchWaveId = event.pointerId;
+  updateWavePointer(event, true);
+}, { passive: true });
+function endTouchWave(event) {
+  if (event.pointerId !== touchWaveId) return;
+  touchWaveId = null;
+  releaseWave();
+}
+window.addEventListener("pointerup", endTouchWave, { passive: true });
+window.addEventListener("pointercancel", endTouchWave, { passive: true });
+hero.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") releaseWave(); });
 window.addEventListener("scroll", () => { if (wavePointer) releaseWave(); }, { passive: true });
 let lightFrame = 0;
 let pointer = null;
@@ -305,3 +393,74 @@ if ("IntersectionObserver" in window && !reducedMotion.matches) {
   }, { threshold: .08 });
   document.querySelectorAll(".section-heading,.story-card,.project-card,.skill-card,.education-card,.leetcode-card").forEach(node => observer.observe(node));
 }
+
+const keywordTip = document.createElement("div");
+keywordTip.className = "keyword-tip";
+keywordTip.id = "keyword-tip";
+keywordTip.setAttribute("role", "tooltip");
+keywordTip.hidden = true;
+document.body.append(keywordTip);
+let activeKeyword = null;
+let touchKeyword = null; let lastKeywordTouch = 0;
+document.addEventListener("pointerdown", event => { if (event.pointerType === "touch" && event.target.closest(".keyword-link")) lastKeywordTouch = Date.now(); }, { passive: true });
+function hideKeyword() {
+  if (activeKeyword) activeKeyword.removeAttribute("aria-describedby");
+  activeKeyword = null;
+  keywordTip.hidden = true;
+}
+function showKeyword(link, touch = false) {
+  const info = keywordMap.get(link.dataset.keyword);
+  if (!info) return;
+  if (activeKeyword && activeKeyword !== link) activeKeyword.removeAttribute("aria-describedby");
+  activeKeyword = link;
+  const host = link.closest("dialog[open]") || document.body;
+  if (keywordTip.parentElement !== host) host.append(keywordTip);
+  keywordTip.replaceChildren();
+  const title = document.createElement("strong");
+  title.textContent = info[0];
+  const description = document.createElement("span");
+  description.textContent = info[1];
+  const hint = document.createElement("small");
+  hint.textContent = touch ? "Tap again to open ↗" : "Open link ↗";
+  keywordTip.append(title, description, hint);
+  keywordTip.hidden = false;
+  link.setAttribute("aria-describedby", keywordTip.id);
+  const rect = link.getBoundingClientRect();
+  const tip = keywordTip.getBoundingClientRect();
+  const left = Math.max(8, Math.min(window.innerWidth - tip.width - 8, rect.left + rect.width/2 - tip.width/2));
+  const top = rect.top >= tip.height + 12 ? rect.top - tip.height - 8 : rect.bottom + 8;
+  keywordTip.style.left = left + "px";
+  keywordTip.style.top = Math.max(8, Math.min(window.innerHeight - tip.height - 8, top)) + "px";
+}
+document.addEventListener("pointerover", event => {
+  if (event.pointerType === "touch") return;
+  const link = event.target.closest(".keyword-link");
+  if (link) showKeyword(link);
+});
+document.addEventListener("pointerout", event => {
+  const link = event.target.closest(".keyword-link");
+  if (link && !link.contains(event.relatedTarget) && activeKeyword === link) hideKeyword();
+});
+document.addEventListener("focusin", event => {
+  if (event.target.matches(".keyword-link:focus-visible")) showKeyword(event.target);
+});
+document.addEventListener("focusout", event => {
+  if (event.target === activeKeyword) hideKeyword();
+});
+document.addEventListener("click", event => {
+  const link = event.target.closest(".keyword-link");
+  if (!link) { touchKeyword = null; hideKeyword(); return; }
+  if ((event.pointerType === "touch" || Date.now() - lastKeywordTouch < 1000) && touchKeyword !== link) {
+    event.preventDefault();
+    touchKeyword = link;
+    showKeyword(link, true);
+  } else {
+    touchKeyword = null;
+    hideKeyword();
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") { touchKeyword = null; hideKeyword(); }
+});
+window.addEventListener("scroll", hideKeyword, { passive: true });
+window.addEventListener("resize", hideKeyword);

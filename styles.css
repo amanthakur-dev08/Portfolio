@@ -153,3 +153,28 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .project-features strong{color:var(--text)}
 dialog{max-height:85vh;max-height:85dvh;overflow:auto}
 .dialog-inner h2{padding-right:15px}
+/* Inline portfolio keywords and viewport-aware previews. */
+.keyword-link{color:inherit;text-decoration:underline;text-decoration-color:#e687b4;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}
+.keyword-link:hover,.keyword-link:focus-visible{color:#ffc2df;text-decoration-style:solid}
+.keyword-tip{position:fixed;z-index:10000;pointer-events:none;display:flex;flex-direction:column;gap:5px;width:max-content;max-width:min(260px,calc(100vw - 16px));padding:12px 15px;border:1px solid #91577b;border-radius:12px;background:#211622;color:#f5eaf2;box-shadow:0 8px 30px #0009,0 0 18px #c65b9a33;font-size:14px;line-height:1.4;text-align:left}
+.keyword-tip[hidden]{display:none}
+.keyword-tip strong{color:#ffaf89}.keyword-tip small{color:#eda4cf;font-size:12px}
+@media(prefers-reduced-motion:no-preference){
+ .feature-panel.is-spinning{animation:card-spin 1.05s cubic-bezier(.35,.08,.25,1)}
+}
+@media(max-width:760px){
+ .hero{display:flex;flex-direction:column}
+ .hero-copy{order:0}
+ .hero .horizon{position:relative;order:1;top:auto;left:auto;z-index:0;flex:none;width:calc(100% + 36px);height:150px;margin:14px -18px 8px;overflow:hidden}
+ .hero .horizon-stroke:nth-child(1){stroke-width:65}
+ .hero .horizon-stroke:nth-child(2){stroke-width:34}
+ .hero .horizon-stroke:nth-child(3){stroke-width:22}
+ .hero .horizon-stroke:nth-child(4){stroke-width:14}
+ .feature-stage{order:2;width:100%;margin:0 auto}
+ .hero-actions{flex-wrap:wrap}
+ .feature-panel .panel-caption span:first-child::after{content:" · Tap to rotate";font-size:12px;color:#d7b3cc;font-weight:500}
+ .feature-panel.touch-preview .panel-caption span:first-child::after{content:" · Tap again to open"}
+}
+@media(prefers-reduced-motion:reduce){
+ .feature-panel .panel-caption span:first-child::after{content:none!important}
+}
